@@ -208,6 +208,8 @@ saveRDS(
   "sulfate_nlcd_A_model.rds"
 )
 
+names(sulfate_nlcd_A_model)
+
 View(sulfate_nlcd_A_model)
 
 Sulfate_nlcd_precipdata_A_model<- sulfate_nlcd_A_model
@@ -245,15 +247,30 @@ dim(model_check)
 
 names(model_check)
 
-original_check <- readRDS(
-  "data/processed/sulfate_nlcd_A_model.rds"
+
+original_check <- read.csv(
+  "data/processed/sulfate_nlcd_A_model.csv"
 )
 
 dim(original_check)
 
 names(original_check)
-#non13rc
 
+View(original_check)
+
+# load in model with dates data 
+
+model_with_dates <- readRDS(
+  "data/processed/model_with_dates.rds"
+)
+
+names(model_with_dates)
+
+View(model_with_dates)
+
+dates_data<- model_with_dates
+
+# see unique values in geographic regions 
 
 sapply(
   model_check[, c(
@@ -278,7 +295,7 @@ names(model_check)
 
 
 
-
+# see common information shared
 intersect(
   c("lagoslakeid", "eventid_epi", "sample_id"),
   names(model_check)
@@ -289,6 +306,8 @@ intersect(
 )
 library(dplyr)
 
+
+# create a smaller data set with just what I need form the dates data 
 date_lookup <- dates_data %>%
   select(
     lagoslakeid,
@@ -298,6 +317,13 @@ date_lookup <- dates_data %>%
   ) %>%
   distinct()
 
+
+names(date_lookup)
+View(date_lookup)
+
+
+# adds in my dates data 
+# using many to one means LAGOS lake id might be the same for this
 model_with_dates <- model_check %>%
   select(-any_of(c("sample_date", "sample_date.x", "sample_date.y"))) %>%
   left_join(
@@ -318,12 +344,6 @@ saveRDS(
 )
 
 
-# adding in Chemistry Limno data
-# from LAGOS US LIMNO Module 
-#https://portal.edirepository.org/nis/mapbrowse?packageid=edi.1439.5
-#  had to use file.choose path due to file size.
-# all data is publicly available and easy to find on US LAGOS and link is provided above
-library(readxl)
 
 dates_data <- read_excel(file.choose())
 
@@ -331,6 +351,8 @@ names(dates_data)
 
 
 library(dplyr)
+
+# check for duplicates
 
 dates_data %>%
   count(eventid_epi, lagoslakeid, sample_id) %>%
@@ -369,12 +391,13 @@ chemistry_limno <- fread(
 names(chemistry_limno)
 
 library(dplyr)
-
+# search for parameter id for chla A
 chemistry_limno %>%
   filter(grepl("chlorophyll|chl-a|chla",
                parameter_name,
                ignore.case = TRUE)) %>%
   count(parameter_id, parameter_name, sort = TRUE)
+
 ######## extract Chla A 
 
 names(chemistry_limno)
@@ -475,20 +498,15 @@ class(chla_data$sample_date)
 
 class(sulfate_nlcd_A_model$sample_date)
 
-sum(
-  paste(chla_data$lagoslakeid, chla_data$sample_date) %in%
-    paste(sulfate_nlcd_A_model$lagoslakeid,
-          sulfate_nlcd_A_model$sample_date)
-)
+
 
 names(model_with_dates)
 
 View(model_with_dates)
 
-names(model_check)
-
-
 names(model_with_dates)
+
+# check date formats 
 
 class(model_with_dates$sample_date)
 
@@ -500,6 +518,8 @@ model_with_dates <- model_with_dates %>%
 chla_data <- chla_data %>%
   mutate(sample_date = as.Date(sample_date))
 
+
+# see how many data points I would have 
 sum(
   paste(model_with_dates$lagoslakeid,
         model_with_dates$sample_date) %in%
@@ -507,20 +527,17 @@ sum(
           chla_data$sample_date)
 )
 
+# Join data set 
 sulfate_nlcd_A_chla_model <- model_with_dates %>%
   left_join(
     chla_data %>%
       select(lagoslakeid, sample_date, chla_ugl),
     by = c("lagoslakeid", "sample_date")
   )
+names(sulfate_nlcd_A_chla_model)
 
-sulfate_nlcd_A_chla_model <- model_with_dates %>%
-  left_join(
-    chla_data %>%
-      select(lagoslakeid, sample_date, chla_ugl),
-    by = c("lagoslakeid", "sample_date")
-  )
 
+# realizing that my ch-la A data is poorly joined and checking to see what the issues are
 
 library(dplyr)
 
@@ -590,7 +607,7 @@ file.exists("Backup_model_with_dates.rds")
 ########## to load latter
 Backup_model_with_dates <- readRDS("Backup_model_with_dates.rds")
 
-############# Chal join 
+############# Chla A join 
 
 sulfate_nlcd_A_chla_model <- model_with_dates %>%
   left_join(
@@ -659,6 +676,8 @@ par(mfrow = c(1, 1))
 
 
 library(dplyr)
+# make dates data cyclical 
+# recommended by Maria so that way I can account for seasonality 
 
 sulfate_nlcd_A_chla_model <- sulfate_nlcd_A_chla_model %>%
   mutate(
@@ -680,6 +699,8 @@ names(model_saved_sulfate_chla)
 library(dplyr)
 
 nrow(model_saved_sulfate_chla)
+
+# create a data set of just lakes to be uploaded in a csv and mapped in arc GIS 
 
 map_data <- model_saved_sulfate_chla %>%
   select(
@@ -737,7 +758,7 @@ library(ggbeeswarm)
 set.seed(123)
 
 
-# ---- 1. Prepare the sulfate dataset -------------------------------
+# ---- 1. Prepare the sulfate data set -------------------------------
 nrow(sulfate_nlcd_A_chla_model)
 rf_data <- sulfate_nlcd_A_chla_model %>%
   transmute(
@@ -752,6 +773,7 @@ rf_data <- sulfate_nlcd_A_chla_model %>%
     Lake_Maximum_Depth_m = lake_maxdepth_m,
     Day_of_Year = as.numeric(format(as.Date(sample_date), "%j"))
   )
+names(sulfate_nlcd_A_chla_model)
 
 rf_data <- na.omit(rf_data)
 nrow(rf_data)
