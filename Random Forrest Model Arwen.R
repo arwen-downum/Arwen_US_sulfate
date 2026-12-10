@@ -609,6 +609,8 @@ Backup_model_with_dates <- readRDS("Backup_model_with_dates.rds")
 
 ############# Chla A join 
 
+names(sulfate_nlcd_A_chla_model)
+
 sulfate_nlcd_A_chla_model <- model_with_dates %>%
   left_join(
     chla_data %>%
@@ -700,6 +702,31 @@ library(dplyr)
 
 nrow(model_saved_sulfate_chla)
 
+
+# add in lake water ha data
+sulfate_nlcd_A_model %>%
+  distinct(lagoslakeid, lake_waterarea_ha) %>%
+  count(lagoslakeid) %>%
+  filter(n > 1)
+
+sulfate_nlcd_A_model %>%
+  distinct(lagoslakeid, lake_waterarea_ha) %>%
+  count(lagoslakeid) %>%
+  filter(n > 1)
+
+# extract Lake Id and surface area
+
+lake_area_data <- sulfate_nlcd_A_model %>%
+  select(lagoslakeid, lake_waterarea_ha) %>%
+  distinct()
+
+
+# join to dataset
+model_saved_sulfate_chla <- model_saved_sulfate_chla %>%
+  left_join(lake_area_data, by = "lagoslakeid")
+
+names(model_saved_sulfate_chla)
+
 # create a data set of just lakes to be uploaded in a csv and mapped in arc GIS 
 
 map_data <- model_saved_sulfate_chla %>%
@@ -760,7 +787,7 @@ set.seed(123)
 
 # ---- 1. Prepare the sulfate data set -------------------------------
 nrow(sulfate_nlcd_A_chla_model)
-rf_data <- sulfate_nlcd_A_chla_model %>%
+rf_data <- model_saved_sulfate_chla %>%
   transmute(
     Log10_Sulfate = log10(so4_mgl),
     Forest_Cover_pct = pct_forest,
