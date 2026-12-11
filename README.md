@@ -24,6 +24,7 @@ Software: R and R studio
 
 
 
-Authors: Arwen Downum
+Author: Arwen Downum
 
-
+AI Disclosure Statement: 
+AI was used to help with debugging, creating figures, and to generate a tutorial that was used as an example for the SHAP analysis and Random Forrest Model. AI did not replace any research decisions about what direction to take the analysis in.
